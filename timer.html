@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --text-primary: #1a1917;
+    --text-secondary: #6b6963;
+    --text-muted: #9e9b94;
+    --teal-fill: #e1f5ee;
+    --teal-stroke: #0f6e56;
+    --teal-text: #085041;
+    --purple-fill: #eeedfe;
+    --purple-stroke: #534ab7;
+    --purple-text: #3c3489;
+    --coral-fill: #faece7;
+    --coral-stroke: #993c1d;
+    --coral-text: #712b13;
+    --amber-fill: #faeeda;
+    --amber-stroke: #854f0b;
+    --amber-text: #633806;
+  }
+
+  html, body { overflow: hidden; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    padding: 20px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* ── Tab bar ── */
+  .tab-bar {
+    display: flex;
+    background: #faf9f6;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 13px 20px;
+    border: none;
+    background: none;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    user-select: none;
+  }
+
+  .tab:hover { color: var(--text-secondary); }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--text-primary);
+    font-weight: 500;
+    border-bottom-color: var(--text-primary);
+  }
+
+  .tab-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal-stroke);
+    opacity: 0;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+
+  .tab-dot.on { opacity: 1; }
+
+  /* ── Panels ── */
+  .panel { display: none; padding: 28px 32px; }
+  .panel.active { display: block; }
+
+  /* ── Timer display ── */
+  .timer-display {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 52px;
+    font-weight: 400;
+    color: var(--text-primary);
+    text-align: center;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    margin-bottom: 20px;
+    transition: color 0.3s;
+  }
+
+  .timer-display.active { color: var(--teal-text); }
+  .timer-display.done   { color: var(--coral-text); }
+
+  /* ── Stopwatch summary ── */
+  .summary {
+    display: none;
+    gap: 32px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+  }
+
+  .summary.visible { display: flex; }
+
+  .summary-item { display: flex; flex-direction: column; gap: 4px; }
+
+  .summary-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+
+  .summary-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  /* ── Countdown: duration row ── */
+  .duration-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .duration-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .duration-input {
+    width: 60px;
+    padding: 5px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--surface);
+    text-align: center;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+
+  .duration-input::-webkit-outer-spin-button,
+  .duration-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .duration-input:focus { outline: none; border-color: var(--text-secondary); }
+
+  .duration-input:disabled {
+    background: var(--bg);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  .duration-unit {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* ── Times up message ── */
+  .times-up-msg {
+    display: none;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--coral-text);
+    background: var(--coral-fill);
+    border: 1px solid var(--coral-stroke);
+    border-radius: 6px;
+    padding: 8px 16px;
+    margin-bottom: 20px;
+  }
+
+  .times-up-msg.visible { display: block; }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { border-color: #b0aea6; color: var(--text-primary); }
+
+  .btn.primary {
+    background: var(--text-primary);
+    color: #fff;
+    border-color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .btn.primary:hover { background: #2e2d2b; border-color: #2e2d2b; }
+
+  .btn.stop {
+    background: var(--coral-fill);
+    color: var(--coral-text);
+    border-color: var(--coral-stroke);
+    font-weight: 500;
+  }
+
+  .btn.stop:hover { background: #f5ddd5; }
+
+  .btn.copy {
+    background: var(--teal-fill);
+    color: var(--teal-text);
+    border-color: var(--teal-stroke);
+    font-weight: 500;
+  }
+
+  .btn.copy:hover { background: #cbeee0; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <button class="tab active" id="tab-sw" onclick="switchTab('sw')">
+      Stopwatch
+      <span class="tab-dot" id="dot-sw"></span>
+    </button>
+    <button class="tab" id="tab-cd" onclick="switchTab('cd')">
+      Countdown
+      <span class="tab-dot" id="dot-cd"></span>
+    </button>
+  </div>
+
+  <!-- Stopwatch panel -->
+  <div class="panel active" id="panel-sw">
+    <div class="timer-display" id="sw-display">00:00:00</div>
+
+    <div class="summary" id="sw-summary">
+      <div class="summary-item">
+        <span class="summary-label">Start</span>
+        <span class="summary-value" id="sw-start-val">—</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">End</span>
+        <span class="summary-value" id="sw-end-val">—</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Duration</span>
+        <span class="summary-value" id="sw-dur-val">—</span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="sw-btn" onclick="swToggle()">Start</button>
+      <button class="btn copy" id="sw-copy-btn" onclick="swCopy()" style="display:none">Copy entry</button>
+      <button class="btn" id="sw-reset-btn" onclick="swReset()" style="display:none">Reset</button>
+    </div>
+  </div>
+
+  <!-- Countdown panel -->
+  <div class="panel" id="panel-cd">
+    <div class="duration-row">
+      <span class="duration-label">Duration</span>
+      <input class="duration-input" type="number" id="cd-input" value="25" min="1" max="999" onchange="cdSetDuration()">
+      <span class="duration-unit">min</span>
+    </div>
+
+    <div class="timer-display" id="cd-display">25:00</div>
+
+    <div class="times-up-msg" id="cd-msg">Time's up!</div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="cd-btn" onclick="cdToggle()">Start</button>
+      <button class="btn" id="cd-reset-btn" onclick="cdReset()" style="display:none">Reset</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Stopwatch ─────────────────────────────────────────────────────────────────
+
+const sw = {
+  phase: 'idle',  // 'idle' | 'running' | 'done'
+  startTime: null,
+  endTime: null,
+  tickId: null,
+};
+
+function swToggle() {
+  if (sw.phase === 'idle') {
+    sw.startTime = new Date();
+    sw.phase = 'running';
+    sw.tickId = setInterval(swTick, 500);
+
+    const btn = document.getElementById('sw-btn');
+    btn.textContent = 'Stop';
+    btn.classList.replace('primary', 'stop');
+
+    document.getElementById('sw-display').classList.add('active');
+    updateDots();
+
+  } else if (sw.phase === 'running') {
+    sw.endTime = new Date();
+    sw.phase = 'done';
+    clearInterval(sw.tickId);
+
+    const elapsed = Math.floor((sw.endTime - sw.startTime) / 1000);
+    document.getElementById('sw-display').textContent = formatHMS(elapsed);
+    document.getElementById('sw-display').classList.remove('active');
+
+    const startStr = fmt24(sw.startTime);
+    const endStr   = fmt24(sw.endTime);
+    const mins     = Math.round((sw.endTime - sw.startTime) / 60000);
+
+    document.getElementById('sw-start-val').textContent = startStr;
+    document.getElementById('sw-end-val').textContent   = endStr;
+    document.getElementById('sw-dur-val').textContent   = mins + ' min';
+    document.getElementById('sw-summary').classList.add('visible');
+
+    document.getElementById('sw-btn').style.display       = 'none';
+    document.getElementById('sw-copy-btn').style.display  = '';
+    document.getElementById('sw-reset-btn').style.display = '';
+    updateDots();
+  }
+}
+
+function swTick() {
+  const elapsed = Math.floor((Date.now() - sw.startTime) / 1000);
+  document.getElementById('sw-display').textContent = formatHMS(elapsed);
+}
+
+function swCopy() {
+  const startStr = fmt24(sw.startTime);
+  const endStr   = fmt24(sw.endTime);
+  const mins     = Math.round((sw.endTime - sw.startTime) / 60000);
+  const text     = `Start: ${startStr} — End: ${endStr} — Duration: ${mins} min`;
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('sw-copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy entry'; }, 1800);
+  });
+}
+
+function swReset() {
+  sw.phase = 'idle';
+  sw.startTime = null;
+  sw.endTime   = null;
+  clearInterval(sw.tickId);
+
+  document.getElementById('sw-display').textContent = '00:00:00';
+  document.getElementById('sw-display').classList.remove('active', 'done');
+  document.getElementById('sw-summary').classList.remove('visible');
+
+  const btn = document.getElementById('sw-btn');
+  btn.textContent = 'Start';
+  btn.classList.replace('stop', 'primary');
+  btn.style.display = '';
+
+  document.getElementById('sw-copy-btn').style.display  = 'none';
+  document.getElementById('sw-reset-btn').style.display = 'none';
+  updateDots();
+}
+
+// ── Countdown ─────────────────────────────────────────────────────────────────
+
+const cd = {
+  phase: 'idle',  // 'idle' | 'running' | 'paused' | 'done'
+  totalSec: 25 * 60,
+  remSec:   25 * 60,
+  tickId:   null,
+};
+
+function cdSetDuration() {
+  if (cd.phase !== 'idle') return;
+  const raw = parseInt(document.getElementById('cd-input').value) || 25;
+  const val = Math.max(1, Math.min(999, raw));
+  document.getElementById('cd-input').value = val;
+  cd.totalSec = val * 60;
+  cd.remSec   = val * 60;
+  document.getElementById('cd-display').textContent = formatMS(cd.remSec);
+}
+
+function cdToggle() {
+  if (cd.phase === 'idle' || cd.phase === 'paused') {
+    cd.phase = 'running';
+    document.getElementById('cd-input').disabled = true;
+    document.getElementById('cd-display').classList.add('active');
+    document.getElementById('cd-reset-btn').style.display = '';
+
+    const btn = document.getElementById('cd-btn');
+    btn.textContent = 'Pause';
+    btn.classList.replace('primary', 'stop');
+
+    cd.tickId = setInterval(cdTick, 1000);
+    updateDots();
+
+  } else if (cd.phase === 'running') {
+    cd.phase = 'paused';
+    clearInterval(cd.tickId);
+    document.getElementById('cd-display').classList.remove('active');
+
+    const btn = document.getElementById('cd-btn');
+    btn.textContent = 'Resume';
+    btn.classList.replace('stop', 'primary');
+    updateDots();
+  }
+}
+
+function cdTick() {
+  cd.remSec = Math.max(0, cd.remSec - 1);
+  document.getElementById('cd-display').textContent = formatMS(cd.remSec);
+
+  if (cd.remSec <= 0) {
+    cd.phase = 'done';
+    clearInterval(cd.tickId);
+    document.getElementById('cd-display').classList.remove('active');
+    document.getElementById('cd-display').classList.add('done');
+    document.getElementById('cd-msg').classList.add('visible');
+    document.getElementById('cd-btn').style.display = 'none';
+    playAlert();
+    updateDots();
+  }
+}
+
+function cdReset() {
+  cd.phase  = 'idle';
+  cd.remSec = cd.totalSec;
+  clearInterval(cd.tickId);
+
+  const input = document.getElementById('cd-input');
+  input.disabled = false;
+
+  document.getElementById('cd-display').textContent = formatMS(cd.remSec);
+  document.getElementById('cd-display').classList.remove('active', 'done');
+  document.getElementById('cd-msg').classList.remove('visible');
+
+  const btn = document.getElementById('cd-btn');
+  btn.textContent = 'Start';
+  btn.classList.add('primary');
+  btn.classList.remove('stop');
+  btn.style.display = '';
+
+  document.getElementById('cd-reset-btn').style.display = 'none';
+  updateDots();
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+
+let activeTab = 'sw';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-sw').classList.toggle('active', tab === 'sw');
+  document.getElementById('tab-cd').classList.toggle('active', tab === 'cd');
+  document.getElementById('panel-sw').classList.toggle('active', tab === 'sw');
+  document.getElementById('panel-cd').classList.toggle('active', tab === 'cd');
+  updateDots();
+}
+
+function updateDots() {
+  const swLive = sw.phase === 'running';
+  const cdLive = cd.phase === 'running' || cd.phase === 'paused';
+  document.getElementById('dot-sw').classList.toggle('on', activeTab !== 'sw' && swLive);
+  document.getElementById('dot-cd').classList.toggle('on', activeTab !== 'cd' && cdLive);
+}
+
+// ── Audio alert ───────────────────────────────────────────────────────────────
+
+function playAlert() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function beep(freq, t, dur) {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.35, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    const t = ctx.currentTime;
+    beep(880,  t,        0.15);
+    beep(880,  t + 0.22, 0.15);
+    beep(1100, t + 0.44, 0.65);
+  } catch (e) {}
+}
+
+// ── Formatting helpers ────────────────────────────────────────────────────────
+
+function p2(n) { return String(n).padStart(2, '0'); }
+
+function formatHMS(sec) {
+  return `${p2(Math.floor(sec / 3600))}:${p2(Math.floor(sec % 3600 / 60))}:${p2(sec % 60)}`;
+}
+
+function formatMS(sec) {
+  return `${p2(Math.floor(sec / 60))}:${p2(sec % 60)}`;
+}
+
+function fmt24(date) {
+  return `${p2(date.getHours())}:${p2(date.getMinutes())}`;
+}
+</script>
+</body>
+</html>
