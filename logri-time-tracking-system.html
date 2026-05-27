@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoGRI Time Tracking — System Overview</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --text-primary: #1a1917;
+    --text-secondary: #6b6963;
+    --text-muted: #9e9b94;
+    --teal-fill: #e1f5ee;
+    --teal-stroke: #0f6e56;
+    --teal-text: #085041;
+    --purple-fill: #eeedfe;
+    --purple-stroke: #534ab7;
+    --purple-text: #3c3489;
+    --coral-fill: #faece7;
+    --coral-stroke: #993c1d;
+    --coral-text: #712b13;
+    --amber-fill: #faeeda;
+    --amber-stroke: #854f0b;
+    --amber-text: #633806;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px 60px;
+  }
+
+  header {
+    width: 100%;
+    max-width: 720px;
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  h1 span {
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .diagram-area {
+    padding: 32px 32px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  svg#diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .nav-area {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: #faf9f6;
+  }
+
+  .nb {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-weight: 400;
+  }
+  .nb:hover { border-color: #b0aea6; color: var(--text-primary); }
+  .nb.on {
+    background: var(--text-primary);
+    color: #fff;
+    border-color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .info-area {
+    padding: 20px 24px 24px;
+    min-height: 90px;
+  }
+
+  #info {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  #info b { color: var(--text-primary); font-weight: 500; }
+  #info em { font-style: italic; }
+
+  .enode { cursor: pointer; transition: opacity 0.22s; }
+  .conn, .clbl, .slbl { transition: opacity 0.22s; }
+
+  footer {
+    margin-top: 24px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">LoGRI · Time Tracking</div>
+  <h1>System overview <span>— how the five components relate</span></h1>
+</header>
+
+<div class="card">
+  <div class="diagram-area">
+    <svg id="diagram" viewBox="0 0 660 390" role="img">
+      <title>Time tracking system structure</title>
+      <desc>Five entities: Projects and Work Types tag Daily Goals and Tasks. Daily Goals link to Tasks and Time Entries.</desc>
+      <defs>
+        <marker id="mka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Section labels -->
+      <text id="s1" class="slbl" x="330" y="30" text-anchor="middle" style="font-size:11px;fill:#9e9b94;font-family:'IBM Plex Mono',monospace;letter-spacing:0.06em">reference data — tag everything with these</text>
+      <line id="sep" class="slbl" x1="30" y1="128" x2="630" y2="128" stroke="#e2e0d8" stroke-width="0.5" stroke-dasharray="4 4"/>
+      <text id="s2" class="slbl" x="330" y="150" text-anchor="middle" style="font-size:11px;fill:#9e9b94;font-family:'IBM Plex Mono',monospace;letter-spacing:0.06em">tracking layer</text>
+
+      <!-- Connectors -->
+      <path id="c1" class="conn" d="M183,72 L228,200" fill="none" stroke="#c8c5bc" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mka)"/>
+      <path id="c2" class="conn" d="M477,72 L432,200" fill="none" stroke="#c8c5bc" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mka)"/>
+      <path id="c3" class="conn" d="M118,96 L118,298" fill="none" stroke="#c8c5bc" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#mka)"/>
+      <path id="c4" class="conn" d="M193,325 L258,238" fill="none" stroke="#c8c5bc" stroke-width="1.5" marker-end="url(#mka)" marker-start="url(#mka)"/>
+      <path id="c5" class="conn" d="M430,215 L468,300" fill="none" stroke="#c8c5bc" stroke-width="1.5" marker-end="url(#mka)"/>
+
+      <!-- Connector labels -->
+      <text id="cl1" class="clbl" x="188" y="122" text-anchor="end" style="font-size:11px;fill:#b0aea6;font-family:'IBM Plex Sans',sans-serif">tags</text>
+      <text id="cl2" class="clbl" x="473" y="122" text-anchor="start" style="font-size:11px;fill:#b0aea6;font-family:'IBM Plex Sans',sans-serif">tags</text>
+      <text id="cl3" class="clbl" x="103" y="198" text-anchor="end" style="font-size:11px;fill:#b0aea6;font-family:'IBM Plex Sans',sans-serif">tags</text>
+      <text id="cl4" class="clbl" x="205" y="288" text-anchor="end" style="font-size:11px;fill:#b0aea6;font-family:'IBM Plex Sans',sans-serif">links to</text>
+      <text id="cl5" class="clbl" x="474" y="262" text-anchor="start" style="font-size:11px;fill:#b0aea6;font-family:'IBM Plex Sans',sans-serif">logs time</text>
+
+      <!-- Projects -->
+      <g id="np" class="enode" onclick="sel('projects')">
+        <rect x="48" y="46" width="140" height="50" rx="8" fill="var(--teal-fill)" stroke="var(--teal-stroke)" stroke-width="0.5"/>
+        <text x="118" y="71" text-anchor="middle" dominant-baseline="central" style="font-size:14px;font-weight:500;fill:var(--teal-text);font-family:'IBM Plex Sans',sans-serif">Projects</text>
+      </g>
+
+      <!-- Work Types -->
+      <g id="nw" class="enode" onclick="sel('worktypes')">
+        <rect x="472" y="46" width="140" height="50" rx="8" fill="var(--teal-fill)" stroke="var(--teal-stroke)" stroke-width="0.5"/>
+        <text x="542" y="71" text-anchor="middle" dominant-baseline="central" style="font-size:14px;font-weight:500;fill:var(--teal-text);font-family:'IBM Plex Sans',sans-serif">Work types</text>
+      </g>
+
+      <!-- Daily Goals -->
+      <g id="ng" class="enode" onclick="sel('dailygoals')">
+        <rect x="230" y="175" width="200" height="65" rx="8" fill="var(--purple-fill)" stroke="var(--purple-stroke)" stroke-width="1"/>
+        <text x="330" y="207" text-anchor="middle" dominant-baseline="central" style="font-size:14px;font-weight:500;fill:var(--purple-text);font-family:'IBM Plex Sans',sans-serif">Daily goals</text>
+      </g>
+
+      <!-- Tasks -->
+      <g id="nt" class="enode" onclick="sel('tasks')">
+        <rect x="44" y="298" width="150" height="55" rx="8" fill="var(--coral-fill)" stroke="var(--coral-stroke)" stroke-width="0.5"/>
+        <text x="119" y="325" text-anchor="middle" dominant-baseline="central" style="font-size:14px;font-weight:500;fill:var(--coral-text);font-family:'IBM Plex Sans',sans-serif">Tasks</text>
+      </g>
+
+      <!-- Time Entries -->
+      <g id="ne" class="enode" onclick="sel('timeentries')">
+        <rect x="466" y="298" width="150" height="55" rx="8" fill="var(--amber-fill)" stroke="var(--amber-stroke)" stroke-width="0.5"/>
+        <text x="541" y="325" text-anchor="middle" dominant-baseline="central" style="font-size:14px;font-weight:500;fill:var(--amber-text);font-family:'IBM Plex Sans',sans-serif">Time entries</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="nav-area">
+    <button class="nb on" data-k="" onclick="sel(null)">Full picture</button>
+    <button class="nb" data-k="projects" onclick="sel('projects')">Projects</button>
+    <button class="nb" data-k="worktypes" onclick="sel('worktypes')">Work types</button>
+    <button class="nb" data-k="dailygoals" onclick="sel('dailygoals')">Daily goals</button>
+    <button class="nb" data-k="tasks" onclick="sel('tasks')">Tasks</button>
+    <button class="nb" data-k="timeentries" onclick="sel('timeentries')">Time entries</button>
+  </div>
+
+  <div class="info-area">
+    <div id="info">Click any box — or use the buttons — to learn what each piece of the system does and how it connects to the rest.</div>
+  </div>
+</div>
+
+<footer>LoGRI · Local Government Revenue Initiative · University of Toronto</footer>
+
+<script>
+const D = {
+  projects: {
+    hi: ['np','c1','c3','cl1','cl3'],
+    html: '<b>Projects</b> are high-level initiatives — for example, <em>Sierra Leone</em> or <em>AMALI</em>. They are a label you attach to your work so you can later ask: "How much time went into this initiative?" A project can tag both daily goals and tasks.'
+  },
+  worktypes: {
+    hi: ['nw','c2','cl2'],
+    html: '<b>Work types</b> describe <em>how</em> you are spending your time — for example, <em>Data Analysis</em>, <em>Training</em>, or <em>Reporting</em>. Unlike projects, you can attach multiple work types to the same goal at once. Work types tag daily goals, giving you a second dimension for understanding where your effort goes.'
+  },
+  dailygoals: {
+    hi: ['ng','c1','c2','c4','c5','cl1','cl2','cl4','cl5'],
+    html: '<b>Daily goals</b> are the centre of the system. Each morning you set what you plan to accomplish that day — for example, <em>"Spend 90 minutes reviewing Kenema data"</em> or <em>"Finish Section 1 of the progress report."</em> A daily goal is tagged with a project and work types, connects to the tasks it contributes to, and serves as the anchor for all time logged that day.'
+  },
+  tasks: {
+    hi: ['nt','c3','c4','cl3','cl4'],
+    html: '<b>Tasks</b> are specific, bounded pieces of work — for example, <em>"Write the executive summary"</em> or <em>"Review GIS layer for Kenema."</em> A task can take a few hours or span several days. Tasks are tagged to a project. Each day, the tasks you are actively working on link to your daily goals for that day.'
+  },
+  timeentries: {
+    hi: ['ne','c5','cl5'],
+    html: '<b>Time entries</b> record when you actually worked — with a start time, end time, and total minutes. Each entry links to a daily goal. From that link, it automatically knows the project and work types — you do not fill those in separately. Time entries are the raw data that answer: "Where did my hours actually go?"'
+  }
+};
+
+const ALL = ['np','nw','ng','nt','ne','c1','c2','c3','c4','c5','cl1','cl2','cl3','cl4','cl5','s1','s2','sep'];
+
+function sel(k) {
+  ALL.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = k ? '0.1' : '1';
+  });
+  document.querySelectorAll('.nb').forEach(b => b.classList.toggle('on', b.dataset.k === (k || '')));
+  if (!k) {
+    document.getElementById('info').innerHTML = 'Click any box — or use the buttons — to learn what each piece of the system does and how it connects to the rest.';
+    return;
+  }
+  D[k].hi.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = '1';
+  });
+  document.getElementById('info').innerHTML = D[k].html;
+}
+</script>
+</body>
+</html>
