@@ -293,7 +293,8 @@
     </div>
 
     <div class="btn-row">
-      <button class="btn primary" id="sw-btn" onclick="swToggle()">Start</button>
+      <button class="btn primary" id="sw-main-btn" onclick="swMainBtn()">Start</button>
+      <button class="btn" id="sw-stop-btn" onclick="swStop()" style="display:none">Stop</button>
       <button class="btn copy" id="sw-copy-btn" onclick="swCopy()" style="display:none">Copy entry</button>
       <button class="btn" id="sw-reset-btn" onclick="swReset()" style="display:none">Reset</button>
     </div>
@@ -323,60 +324,90 @@
 // ── Stopwatch ─────────────────────────────────────────────────────────────────
 
 const sw = {
-  phase: 'idle',  // 'idle' | 'running' | 'done'
-  startTime: null,
-  endTime: null,
+  phase: 'idle',  // 'idle' | 'running' | 'paused' | 'done'
+  startTime: null,     // wall-clock time of first Start (for summary)
+  endTime: null,       // wall-clock time of Stop (for summary)
+  segmentStart: null,  // Date.now() when current running segment began
+  accumulated: 0,      // seconds elapsed across all completed segments
   tickId: null,
 };
 
-function swToggle() {
+function swMainBtn() {
   if (sw.phase === 'idle') {
-    sw.startTime = new Date();
-    sw.phase = 'running';
-    sw.tickId = setInterval(swTick, 500);
+    sw.startTime    = new Date();
+    sw.segmentStart = Date.now();
+    sw.accumulated  = 0;
+    sw.phase        = 'running';
+    sw.tickId       = setInterval(swTick, 500);
 
-    const btn = document.getElementById('sw-btn');
-    btn.textContent = 'Stop';
+    const btn = document.getElementById('sw-main-btn');
+    btn.textContent = 'Pause';
     btn.classList.replace('primary', 'stop');
 
+    document.getElementById('sw-stop-btn').style.display = '';
     document.getElementById('sw-display').classList.add('active');
     updateDots();
 
   } else if (sw.phase === 'running') {
-    sw.endTime = new Date();
-    sw.phase = 'done';
+    sw.accumulated += (Date.now() - sw.segmentStart) / 1000;
+    sw.segmentStart  = null;
+    sw.phase         = 'paused';
     clearInterval(sw.tickId);
 
-    const elapsed = Math.floor((sw.endTime - sw.startTime) / 1000);
-    document.getElementById('sw-display').textContent = formatHMS(elapsed);
+    document.getElementById('sw-display').textContent = formatHMS(Math.floor(sw.accumulated));
     document.getElementById('sw-display').classList.remove('active');
 
-    const startStr = fmt24(sw.startTime);
-    const endStr   = fmt24(sw.endTime);
-    const mins     = Math.round((sw.endTime - sw.startTime) / 60000);
+    const btn = document.getElementById('sw-main-btn');
+    btn.textContent = 'Resume';
+    btn.classList.replace('stop', 'primary');
+    updateDots();
 
-    document.getElementById('sw-start-val').textContent = startStr;
-    document.getElementById('sw-end-val').textContent   = endStr;
-    document.getElementById('sw-dur-val').textContent   = mins + ' min';
-    document.getElementById('sw-summary').classList.add('visible');
+  } else if (sw.phase === 'paused') {
+    sw.segmentStart = Date.now();
+    sw.phase        = 'running';
+    sw.tickId       = setInterval(swTick, 500);
 
-    document.getElementById('sw-btn').style.display       = 'none';
-    document.getElementById('sw-copy-btn').style.display  = '';
-    document.getElementById('sw-reset-btn').style.display = '';
+    const btn = document.getElementById('sw-main-btn');
+    btn.textContent = 'Pause';
+    btn.classList.replace('primary', 'stop');
+
+    document.getElementById('sw-display').classList.add('active');
     updateDots();
   }
 }
 
+function swStop() {
+  if (sw.phase === 'running') {
+    sw.accumulated += (Date.now() - sw.segmentStart) / 1000;
+    clearInterval(sw.tickId);
+  }
+  sw.endTime = new Date();
+  sw.phase   = 'done';
+
+  document.getElementById('sw-display').textContent = formatHMS(Math.floor(sw.accumulated));
+  document.getElementById('sw-display').classList.remove('active');
+
+  const mins = Math.round(sw.accumulated / 60);
+  document.getElementById('sw-start-val').textContent = fmt24(sw.startTime);
+  document.getElementById('sw-end-val').textContent   = fmt24(sw.endTime);
+  document.getElementById('sw-dur-val').textContent   = mins + ' min';
+  document.getElementById('sw-summary').classList.add('visible');
+
+  document.getElementById('sw-main-btn').style.display  = 'none';
+  document.getElementById('sw-stop-btn').style.display  = 'none';
+  document.getElementById('sw-copy-btn').style.display  = '';
+  document.getElementById('sw-reset-btn').style.display = '';
+  updateDots();
+}
+
 function swTick() {
-  const elapsed = Math.floor((Date.now() - sw.startTime) / 1000);
+  const elapsed = Math.floor(sw.accumulated + (Date.now() - sw.segmentStart) / 1000);
   document.getElementById('sw-display').textContent = formatHMS(elapsed);
 }
 
 function swCopy() {
-  const startStr = fmt24(sw.startTime);
-  const endStr   = fmt24(sw.endTime);
-  const mins     = Math.round((sw.endTime - sw.startTime) / 60000);
-  const text     = `Start: ${startStr} — End: ${endStr} — Duration: ${mins} min`;
+  const mins = Math.round(sw.accumulated / 60);
+  const text = `Start: ${fmt24(sw.startTime)} — End: ${fmt24(sw.endTime)} — Duration: ${mins} min`;
 
   navigator.clipboard.writeText(text).then(() => {
     const btn = document.getElementById('sw-copy-btn');
@@ -386,20 +417,23 @@ function swCopy() {
 }
 
 function swReset() {
-  sw.phase = 'idle';
-  sw.startTime = null;
-  sw.endTime   = null;
+  sw.phase        = 'idle';
+  sw.startTime    = null;
+  sw.endTime      = null;
+  sw.segmentStart = null;
+  sw.accumulated  = 0;
   clearInterval(sw.tickId);
 
   document.getElementById('sw-display').textContent = '00:00:00';
   document.getElementById('sw-display').classList.remove('active', 'done');
   document.getElementById('sw-summary').classList.remove('visible');
 
-  const btn = document.getElementById('sw-btn');
+  const btn = document.getElementById('sw-main-btn');
   btn.textContent = 'Start';
   btn.classList.replace('stop', 'primary');
   btn.style.display = '';
 
+  document.getElementById('sw-stop-btn').style.display  = 'none';
   document.getElementById('sw-copy-btn').style.display  = 'none';
   document.getElementById('sw-reset-btn').style.display = 'none';
   updateDots();
@@ -502,7 +536,7 @@ function switchTab(tab) {
 }
 
 function updateDots() {
-  const swLive = sw.phase === 'running';
+  const swLive = sw.phase === 'running' || sw.phase === 'paused';
   const cdLive = cd.phase === 'running' || cd.phase === 'paused';
   document.getElementById('dot-sw').classList.toggle('on', activeTab !== 'sw' && swLive);
   document.getElementById('dot-cd').classList.toggle('on', activeTab !== 'cd' && cdLive);
